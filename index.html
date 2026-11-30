@@ -155,10 +155,11 @@ async function act(a,v){
 }
 const bn=m=>/fetch|network|load failed/i.test(m)?'net':m;
 async function push(rec){
- try{const r=await sb.rpc('submit_report',{p_name:rec.by_name,p_pin:rec.pin,p_item:rec.item_id,p_floor:rec.floor,p_cond:rec.cond,p_note:rec.note,p_shift:rec.shift,p_at:rec.at,p_photo:rec.photo||null});
+ try{const a={p_name:rec.by_name,p_pin:rec.pin,p_item:rec.item_id,p_floor:rec.floor,p_cond:rec.cond,p_note:rec.note,p_shift:rec.shift,p_at:rec.at};
+  let r=await sb.rpc('submit_report',{...a,p_photo:rec.photo||null});
+  if(r.error&&/schema cache|could not find the function/i.test(r.error.message))r=await sb.rpc('submit_report',a);
   if(r.error)return bn(r.error.message);return r.data==='ok'?null:String(r.data)}catch(e){return 'net'}
 }
-function shrink(f){return new Promise(res=>{const im=new Image();im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>res(b),'image/jpeg',.7)};im.onerror=()=>res(null);im.src=URL.createObjectURL(f)})}
 async function rmFile(u){if(u&&u.includes('/equipment/'))await sb.storage.from('equipment').remove([decodeURIComponent(u.split('/equipment/')[1])])}
 async function setPhoto(f){
  msg='Uploading photo…';render();const b=await shrink(f);
