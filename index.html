@@ -104,7 +104,7 @@ function render(){
  const base=location.origin+location.pathname;
  document.querySelectorAll('[data-qr]').forEach(e=>{const q=qrcode(0,'M');q.addData(base+'?item='+e.dataset.qr);q.make();e.innerHTML=q.createImgTag(5)});
  document.querySelectorAll('[data-qrurl]').forEach(e=>{const q=qrcode(0,'M');q.addData(e.dataset.qrurl);q.make();e.innerHTML=q.createImgTag(8)});
- if(done)window.scrollTo(0,0);
+ if(done||(ADMIN&&msg))window.scrollTo(0,0);
  if(scrollEd){scrollEd=false;const e=document.getElementById('en');if(e)e.scrollIntoView({block:'center'})}
 }
 document.addEventListener('input',e=>{if(e.target.id==='note')d.note=e.target.value});
@@ -114,7 +114,7 @@ document.addEventListener('change',e=>{if(e.target.id==='ip'&&e.target.files[0])
  if(e.target.id==='who'&&e.target.value){name=e.target.value;render()}});
 document.addEventListener('click',e=>{const x=e.target.closest('[data-a]');if(x)act(x.dataset.a,x.dataset.v)});
 window.addEventListener('hashchange',()=>{ADMIN=location.hash==='#admin';load()});
-async function ins(tb,row,m){const r=await sb.from(tb).insert(row);if(r.error)msg=m;return load()}
+async function ins(tb,row,m){const r=await sb.from(tb).insert(row);if(r.error)msg=m+' '+r.error.message;return load()}
 async function act(a,v){
  msg='';
  if(a==='lang')lang=lang==='en'?'es':'en';
@@ -140,8 +140,8 @@ async function act(a,v){
  else if(a==='delphoto'){if(conf!=='ph'+ed)conf='ph'+ed;else{const o=(items.find(i=>i.id===ed)||{}).photo;await rmFile(o);await sb.from('items').update({photo:null}).eq('id',ed);conf=null;msg='Photo deleted.';return load()}}
  else if(a==='save'){const n=val('en'),k=val('ek'),f=val('ef'),c=val('ec'),no=val('eno'),o=st[ed];
   if(!n)msg='Write a name.';else{const r=await sb.from('items').update({name:n,kind:k,owner:val('eo'),attachments:k==='machine'?val('ea').split(',').map(x=>x.trim()).filter(Boolean):[]}).eq('id',ed);
-   if(r.error)msg='Could not save.';else{if(f&&(!o||f!==o.floor||c!==o.cond||no!==(o.note||'')))await setLoc(ed,n,f,c,no);ed=null;msg='Saved.'}return load()}}
- else if(a==='add'){const n=val('nn'),k=val('nk'),f=val('nf');if(!n)msg='Write a name.';else{const r=await sb.from('items').insert({name:n,kind:k,owner:val('nw'),attachments:k==='machine'?val('na').split(',').map(x=>x.trim()).filter(Boolean):[]}).select().single();if(r.error)msg='Could not add.';else if(f)await setLoc(r.data.id,n,f,'green','');return load()}}
+   if(r.error)msg='Could not save: '+r.error.message;else{if(f&&(!o||f!==o.floor||c!==o.cond||no!==(o.note||'')))await setLoc(ed,n,f,c,no);ed=null;msg='Saved.'}return load()}}
+ else if(a==='add'){const n=val('nn'),k=val('nk'),f=val('nf');if(!n)msg='Write a name.';else{const r=await sb.from('items').insert({name:n,kind:k,owner:val('nw'),attachments:k==='machine'?val('na').split(',').map(x=>x.trim()).filter(Boolean):[]}).select().single();if(r.error)msg='Could not add: '+r.error.message;else{if(f)await setLoc(r.data.id,n,f,'green','');msg='Added '+n+'.'}return load()}}
  else if(a==='savecode'){const r=await sb.from('settings').upsert({key:'code',value:val('sc')});msg=r.error?'Could not save.':'Code saved.';return load()}
  else if(a==='export'){const r=await sb.from('reports').select('*').order('at',{ascending:false}).limit(10000);const q=x=>'"'+String(x==null?'':x).replace(/"/g,'""')+'"';
   const csv=['Time,Equipment,Floor,Condition,Note,Worker,Shift'].concat((r.data||[]).map(x=>[fmt(x.at),x.item_name,x.floor,C[x.cond]?C[x.cond][0]:x.cond,x.note,x.by_name,x.shift].map(q).join(','))).join('\n');
