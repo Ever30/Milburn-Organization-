@@ -144,7 +144,7 @@ async function act(a,v){
    if(r.error)msg='Could not save: '+r.error.message;else{if(f&&(!o||f!==o.floor||c!==o.cond||no!==(o.note||'')))await setLoc(ed,n,f,c,no);ed=null;msg='Saved.'}return load()}}
  else if(a==='add'){const n=val('nn'),k=val('nk'),f=val('nf');if(!n)msg='Write a name.';else{
   let url=null,pa=null;
-  if(newPhoto){const b=await shrink(newPhoto);if(b){pa=crypto.randomUUID()+'.jpg';const u=await sb.storage.from('equipment').upload(pa,b,{contentType:'image/jpeg'});if(u.error){msg='Could not upload the photo: '+u.error.message;return render()}url=sb.storage.from('equipment').getPublicUrl(pa).data.publicUrl}}
+  if(newPhoto){const b=await shrink(newPhoto);if(b){pa=crypto.randomUUID()+'.jpg';const u=await sb.storage.from('equipment').upload(pa,b,{contentType:'image/jpeg'});if(u.error){msg='Could not upload the photo: '+u.error.message;return render()}url=sb.storage.from('equipment').getPublicUrl(pa).data.publicUrl}else{msg='Could not read that photo. Try another one.';return render()}}
   const r=await sb.from('items').insert({name:n,kind:k,owner:val('nw'),photo:url,attachments:k==='machine'?val('na').split(',').map(x=>x.trim()).filter(Boolean):[]}).select().single();
   if(r.error){msg='Could not add: '+r.error.message;if(pa)await sb.storage.from('equipment').remove([pa])}else{if(f)await setLoc(r.data.id,n,f,'green','');msg='Added '+n+'.';newPhoto=null}return load()}}
  else if(a==='savecode'){const r=await sb.from('settings').upsert({key:'code',value:val('sc')});msg=r.error?'Could not save.':'Code saved.';return load()}
@@ -188,4 +188,5 @@ async function send2(){
 async function flush(){const q=JSON.parse(localStorage.getItem('q')||'[]');if(!q.length)return;const left=[];for(const r of q){if(await push(r)==='net')left.push(r)}localStorage.setItem('q',JSON.stringify(left))}
 window.addEventListener('online',flush);
 if(ok){load();flush()}
+setInterval(()=>{const a=document.activeElement;if(ok&&ADMIN&&sess&&!document.hidden&&!ed&&['floors','attn','nr','hist'].includes(tab)&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))load()},20000);
 </script></body></html>
